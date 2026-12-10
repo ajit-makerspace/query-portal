@@ -41,7 +41,9 @@ jobs:
             npm run build
             
             # 7. Restart PM2, or start it for the first time if it doesn't exist
-            pm2 restart nextjs-app --update-env || pm2 start npm --name "nextjs-app" -- run start
+            # The live site runs as the PM2 process "query"; restarting any other
+            # name leaves the old build serving traffic.
+            pm2 restart query --update-env || pm2 start npm --name "query" -- run start
             
             # 8. Save the PM2 list so it automatically reboots if the server restarts
             pm2 save
