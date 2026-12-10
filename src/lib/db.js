@@ -58,25 +58,32 @@ function getMakerspacePool() {
   if (typeof window !== 'undefined') return null;
 
   if (!makerspacePool) {
+    const url = cleanEnv(process.env.MAKERSPACE_DATABASE_URL);
     const host = cleanEnv(process.env.MAKERSPACE_DB_HOST);
     const user = cleanEnv(process.env.MAKERSPACE_DB_USER);
     const password = cleanEnv(process.env.MAKERSPACE_DB_PASSWORD);
     const database = cleanEnv(process.env.MAKERSPACE_DB_NAME);
 
-    if (host && user && password && database) {
+    const poolOptions = {
+      connectTimeout: 3500,
+      waitForConnections: true,
+      connectionLimit: 10,
+      queueLimit: 0
+    };
+
+    // Prefer the connection URL: it carries the app user (makerspace_app),
+    // while the separate fields use root, which the server rejects remotely.
+    if (url) {
+      makerspacePool = mysql.createPool({ uri: url, ...poolOptions });
+    } else if (host && user && password && database) {
       makerspacePool = mysql.createPool({
         host,
         port: process.env.MAKERSPACE_DB_PORT ? parseInt(cleanEnv(process.env.MAKERSPACE_DB_PORT), 10) : 3306,
         user,
         password,
         database,
-        connectTimeout: 3500,
-        waitForConnections: true,
-        connectionLimit: 10,
-        queueLimit: 0
+        ...poolOptions
       });
-    } else if (process.env.MAKERSPACE_DATABASE_URL) {
-      makerspacePool = mysql.createPool(cleanEnv(process.env.MAKERSPACE_DATABASE_URL));
     }
   }
 
