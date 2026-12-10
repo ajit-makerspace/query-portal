@@ -22,7 +22,11 @@ jobs:
             cd /var/www/query
             
             # 2. Re-create the .env file dynamically from GitHub Secrets
-            echo "${{ secrets.PROD_ENV }}" > .env
+            # Quoted heredoc: the secret is written verbatim, so quotes, $, # and
+            # backticks inside it can't break or alter the script.
+            cat > .env <<'PROD_ENV_EOF'
+            ${{ secrets.PROD_ENV }}
+            PROD_ENV_EOF
             
             # 3. Lock down the .env file so only root can read it
             chmod 600 .env
